@@ -1,0 +1,64 @@
+name: Push Artifact
+description: Upload build outputs to an SN artifact host without changing their workspace-relative layout.
+author: buckyos
+
+inputs:
+  host:
+    description: SSH hostname or IP address of the artifact host.
+    required: true
+  user:
+    description: SSH user used to upload artifacts.
+    required: true
+  known-hosts:
+    description: Verified OpenSSH known_hosts entries for the artifact host.
+    required: true
+  version:
+    description: Artifact version used as a remote path component.
+    required: true
+  artifact-path:
+    description: Newline-delimited workspace-relative files, directories, or symbolic links.
+    required: true
+  ssh-private-key:
+    description: Private key used to authenticate to the artifact host.
+    required: true
+  app-name:
+    description: Application name; defaults to the current repository name.
+    required: false
+    default: ''
+  git-hash:
+    description: Full Git commit SHA; defaults to the current checkout HEAD.
+    required: false
+    default: ''
+
+outputs:
+  artifact-directory:
+    description: Fully published directory on the artifact host.
+    value: ${{ steps.push.outputs.artifact-directory }}
+  git-hash:
+    description: Normalized full Git commit SHA used for this upload.
+    value: ${{ steps.push.outputs.git-hash }}
+  upload-skipped:
+    description: Whether upload was skipped because the immutable target directory already existed.
+    value: ${{ steps.push.outputs.upload-skipped }}
+
+runs:
+  using: composite
+  steps:
+    - name: Push artifact
+      id: push
+      shell: bash
+      env:
+        PUSH_ARTIFACT_ACTION_PATH: ${{ github.action_path }}
+        PUSH_ARTIFACT_ACTION_REF: ${{ github.action_ref }}
+        PUSH_ARTIFACT_WORKSPACE: ${{ github.workspace }}
+        PUSH_ARTIFACT_REPOSITORY: ${{ github.repository }}
+        PUSH_ARTIFACT_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        PUSH_ARTIFACT_HOST: ${{ inputs.host }}
+        PUSH_ARTIFACT_USER: ${{ inputs.user }}
+        PUSH_ARTIFACT_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        PUSH_ARTIFACT_APP_NAME: ${{ inputs.app-name }}
+        PUSH_ARTIFACT_VERSION: ${{ inputs.version }}
+        PUSH_ARTIFACT_GIT_HASH: ${{ inputs.git-hash }}
+        PUSH_ARTIFACT_PATHS: ${{ inputs.artifact-path }}
+        PUSH_ARTIFACT_SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+      run: '"$PUSH_ARTIFACT_ACTION_PATH/push-artifact.sh"'
